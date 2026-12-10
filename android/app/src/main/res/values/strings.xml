@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Reprodutor</string>
+    <string name="disclaimer">Software reprodutor de mídia. Não vendemos listas, canais nem conteúdo.</string>
+    <string name="server_hint">Endereço do servidor de casa</string>
+    <string name="user_hint">Usuário</string>
+    <string name="password_hint">Senha</string>
+    <string name="test">Testar</string>
+    <string name="enter">Entrar</string>
+    <string name="about">Sobre</string>
+    <string name="logout">Sair</string>
+    <string name="search_hint">Buscar</string>
+    <string name="back">Voltar</string>
+    <string name="empty_list">O servidor ainda não tem uma lista. No computador, abra /admin e envie o arquivo M3U.</string>
+    <string name="play_help">Seta para cima e para baixo troca o item. Voltar retorna à lista.</string>
+    <string name="play_error">Não foi possível reproduzir este endereço.</string>
+    <string name="server_ok">Servidor encontrado.</string>
+    <string name="server_missing">Não encontrei o servidor nesse endereço.</string>
+    <string name="about_body">O aplicativo só reproduz a lista M3U do seu servidor. Você informa o endereço, o usuário e a senha.</string>
+</resources>

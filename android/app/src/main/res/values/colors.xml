@@ -1,0 +1,8 @@
+<resources>
+    <color name="bg">#0B1020</color>
+    <color name="card">#151C2C</color>
+    <color name="ink">#F4F7FB</color>
+    <color name="muted">#C5D0E6</color>
+    <color name="focus">#F5C16C</color>
+    <color name="ink_dark">#0E1420</color>
+</resources>

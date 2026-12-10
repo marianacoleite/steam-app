@@ -1,0 +1,8 @@
+#EXTM3U
+# Exemplo com vídeos públicos só para testar a tela. Não vem carregado no servidor.
+#EXTINF:-1 tvg-logo="https://peach.blender.org/wp-content/uploads/title_anouncement.jpg?x11217" group-title="Exemplos",Big Buck Bunny
+https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4
+#EXTINF:-1 group-title="Exemplos",Elephants Dream
+https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4
+#EXTINF:-1 group-title="Curtas",Sintel
+https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4

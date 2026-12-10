@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reprodutor — admin</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font-family: sans-serif; background: #0b1020; color: #f4f7fb; }
+    main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { font-size: 32px; margin: 0 0 8px; }
+    p { line-height: 1.45; color: #c5d0e6; }
+    .card { background: #151c2c; border-radius: 16px; padding: 18px; margin: 16px 0; }
+    label { display: block; margin: 12px 0; }
+    input, select, button { font: inherit; }
+    input, select { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid #2a3550; background: #0e1420; color: inherit; }
+    button { margin-top: 8px; padding: 10px 14px; border: 0; border-radius: 10px; background: #f5c16c; color: #0e1420; font-weight: 700; cursor: pointer; }
+    .row { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid #2a3550; }
+    .msg { min-height: 1.4em; }
+    .ok { color: #b8f0c8; }
+    .err { color: #ffb4b4; }
+    a { color: #f5c16c; }
+    code { color: #f5c16c; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Reprodutor</h1>
+    <p>Software reprodutor de mídia. Não vendemos listas, canais nem conteúdo.</p>
+    <p>Esta tela só abre no computador de casa. A TV usa o endereço abaixo.</p>
+    <div id="msg" class="msg"></div>
+    <section id="login" class="card">
+      <h2>Entrar</h2>
+      <label>Usuário<input id="user" autocomplete="username" value="admin" /></label>
+      <label>Senha<input id="pass" type="password" autocomplete="current-password" /></label>
+      <button id="enter" type="button">Entrar</button>
+    </section>
+    <section id="tools" class="card" hidden>
+      <h2>Na TV</h2>
+      <div id="tvs"></div>
+      <h2>Lista M3U</h2>
+      <p id="count"></p>
+      <label>Nome da lista<input id="list-name" /></label>
+      <label>Nome do MAC<input id="list-mac" /></label>
+      <label>Senha da lista<input id="list-pass" type="text" /></label>
+      <button id="save-access" type="button">Salvar MAC e senha</button>
+      <label>Link da lista<input id="list-url" placeholder="https://..." /></label>
+      <button id="save-url" type="button">Salvar link</button>
+      <button id="refresh" type="button">Atualizar agora</button>
+      <label>Ou envie o arquivo .m3u<input id="file" type="file" accept=".m3u,.m3u8,text/plain" /></label>
+      <button id="save-file" type="button">Enviar arquivo</button>
+      <h2>Pessoas</h2>
+      <p>Crie um usuário para o primo. Ele entra no app da TV com esse usuário e essa senha.</p>
+      <label>Usuário<input id="new-user" /></label>
+      <label>Senha<input id="new-pass" type="text" /></label>
+      <label>Papel
+        <select id="new-role">
+          <option value="viewer">Assistir</option>
+          <option value="admin">Admin</option>
+        </select>
+      </label>
+      <button id="save-user" type="button">Salvar pessoa</button>
+      <div id="users"></div>
+      <button id="leave" type="button">Sair</button>
+    </section>
+  </main>
+  <script>
+    var token = sessionStorage.getItem('reprodutor.admin') || ''
+    var msg = document.getElementById('msg')
+
+    function show(text, ok) {
+      msg.textContent = text || ''
+      msg.className = 'msg ' + (ok ? 'ok' : 'err')
+    }
+
+    function authHeaders(extra) {
+      var headers = { Authorization: 'Bearer ' + token }
+      if (extra) {
+        for (var key in extra) headers[key] = extra[key]
+      }
+      return headers
+    }
+
+    function load() {
+      fetch('/api/admin/status', { headers: authHeaders() }).then(function (response) {
+        if (response.status === 401 || response.status === 403) {
+          token = ''
+          sessionStorage.removeItem('reprodutor.admin')
+          document.getElementById('login').hidden = false
+          document.getElementById('tools').hidden = true
+          return null
+        }
+        return response.json()
+      }).then(function (data) {
+        if (!data) return
+        document.getElementById('login').hidden = true
+        document.getElementById('tools').hidden = false
+        var info = data.playlist || {}
+        document.getElementById('count').textContent = data.channelCount + ' endereços na lista.'
+        document.getElementById('list-url').value = info.sourceUrl || ''
+        document.getElementById('list-name').value = info.name || 'Lista'
+        document.getElementById('list-mac').value = info.mac || ''
+        document.getElementById('list-pass').value = info.password || ''
+        var tvs = document.getElementById('tvs')
+        tvs.textContent = ''
+        var urls = data.tvUrls || []
+        if (!urls.length) {
+          tvs.textContent = 'Abra http://IP-DESTE-PC:8787/tv/ na TV.'
+        }
+        urls.forEach(function (url) {
+          var p = document.createElement('p')
+          var a = document.createElement('a')
+          a.href = url
+          a.textContent = url
+          p.appendChild(document.createTextNode('Abra na TV: '))
+          p.appendChild(a)
+          tvs.appendChild(p)
+        })
+        var box = document.getElementById('users')
+        box.textContent = ''
+        ;(data.users || []).forEach(function (user) {
+          var row = document.createElement('div')
+          row.className = 'row'
+          var name = document.createElement('span')
+          name.textContent = user.username + ' · ' + (user.role === 'admin' ? 'admin' : 'assistir')
+          row.appendChild(name)
+          if (user.username !== document.getElementById('user').value.trim()) {
+            var button = document.createElement('button')
+            button.type = 'button'
+            button.textContent = 'Apagar'
+            button.addEventListener('click', function () { removeUser(user.username) })
+            row.appendChild(button)
+          }
+          box.appendChild(row)
+        })
+      }).catch(function () { show('Não consegui falar com o servidor.', false) })
+    }
+
+    document.getElementById('enter').addEventListener('click', function () {
+      fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('user').value.trim(),
+          password: document.getElementById('pass').value
+        })
+      }).then(function (response) { return response.json().then(function (body) { return { response: response, body: body } }) })
+        .then(function (result) {
+          if (!result.response.ok) { show(result.body.error || 'Falha no login.', false); return }
+          token = result.body.token
+          sessionStorage.setItem('reprodutor.admin', token)
+          show('', true)
+          load()
+        })
+    })
+
+    document.getElementById('save-access').addEventListener('click', function () {
+      fetch('/api/admin/access', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          name: document.getElementById('list-name').value.trim(),
+          mac: document.getElementById('list-mac').value.trim(),
+          password: document.getElementById('list-pass').value
+        })
+      }).then(done)
+    })
+
+    document.getElementById('save-url').addEventListener('click', function () {
+      fetch('/api/admin/playlist', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ url: document.getElementById('list-url').value.trim() })
+      }).then(done)
+    })
+
+    document.getElementById('refresh').addEventListener('click', function () {
+      fetch('/api/admin/playlist/refresh', { method: 'POST', headers: authHeaders() }).then(done)
+    })
+
+    document.getElementById('save-file').addEventListener('click', function () {
+      var file = document.getElementById('file').files[0]
+      if (!file) { show('Escolha o arquivo .m3u.', false); return }
+      var reader = new FileReader()
+      reader.onload = function () {
+        fetch('/api/admin/playlist', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'text/plain; charset=utf-8' }),
+          body: String(reader.result || '')
+        }).then(done)
+      }
+      reader.readAsText(file)
+    })
+
+    document.getElementById('save-user').addEventListener('click', function () {
+      fetch('/api/admin/users', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          username: document.getElementById('new-user').value.trim(),
+          password: document.getElementById('new-pass').value,
+          role: document.getElementById('new-role').value
+        })
+      }).then(done)
+    })
+
+    document.getElementById('leave').addEventListener('click', function () {
+      token = ''
+      sessionStorage.removeItem('reprodutor.admin')
+      document.getElementById('pass').value = ''
+      load()
+    })
+
+    function removeUser(name) {
+      fetch('/api/admin/users/' + encodeURIComponent(name), { method: 'DELETE', headers: authHeaders() }).then(done)
+    }
+
+    function done(response) {
+      return response.json().then(function (body) {
+        if (!response.ok) { show(body.error || 'Não deu.', false); return }
+        show('Salvo.', true)
+        load()
+      })
+    }
+
+    if (token) load()
+  </script>
+</body>
+</html>

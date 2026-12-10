@@ -1,0 +1,14 @@
+{
+  "name": "reprodutor",
+  "private": true,
+  "type": "module",
+  "description": "Software reprodutor de mídia. Não vendemos listas, canais nem conteúdo.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server/src/index.js",
+    "test": "node --test server/test/*.test.js tizen/test/*.test.js",
+    "icons": "node scripts/make-icons.mjs"
+  }
+}
